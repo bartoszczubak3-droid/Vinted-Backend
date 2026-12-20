@@ -29,18 +29,24 @@ app.get(['/api/products', '/products', '/api/vinted/products'], async (req, res)
     }
     const rawItems = await response.json();
 
-    const items = (Array.isArray(rawItems) ? rawItems : []).map((item, idx) => ({
-      id: item.id || item.item_id || idx + 1,
-      title: item.title || item.name || item.display_title || 'Produkt z Vinted',
-      price: item.price_amount || item.price?.amount || item.price || 0,
-      currency: item.price_currency || item.currency || 'PLN',
-      size: item.size_title || item.size || '',
-      brand: item.brand_title || item.brand || '',
-      condition: item.status || item.condition || 'Stan bardzo dobry',
-      category: item.category || 'Odzież',
-      image: item.photo?.url || item.photos?.[0]?.url || item.image || item.thumbnail || '',
-      url: item.url || (item.path ? `https://www.vinted.pl${item.path}` : 'https://www.vinted.pl/member/159284720-karolinasucharska')
-    }));
+    const items = (Array.isArray(rawItems) ? rawItems : []).map((item, idx) => {
+      const mainPhoto = Array.isArray(item.photos)
+        ? (item.photos.find((p) => p.is_main) || item.photos[0])
+        : null;
+
+      return {
+        id: item.id || item.item_id || idx + 1,
+        title: item.title || item.name || item.display_title || 'Produkt z Vinted',
+        price: item.price?.amount || item.price_amount || item.price || 0,
+        currency: item.price?.currency_code || item.price_currency || item.currency || 'PLN',
+        size: item.size_title || item.size || '',
+        brand: item.brand_title || item.brand || '',
+        condition: item.status || item.condition || 'Stan bardzo dobry',
+        category: item.category || 'Odzież',
+        image: mainPhoto?.url || mainPhoto?.full_size_url || item.photo?.url || item.image || item.thumbnail || '',
+        url: item.url || (item.path ? `https://www.vinted.pl${item.path}` : 'https://www.vinted.pl/member/159284720-karolinasucharska')
+      };
+    });
 
     res.json({
       status: 'ok',
